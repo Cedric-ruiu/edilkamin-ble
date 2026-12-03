@@ -411,6 +411,7 @@ class MQTTHandler:
         if state.power_command is not None:
             self._publish("power_command", "ON" if state.power_command else "OFF")
         self._publish("power_command_attributes", json.dumps(state.probes))
+        self._publish("register_scan_attributes", json.dumps(state.scan))
 
         # Switches
         self._publish("power", "ON" if state.power_on else "OFF")

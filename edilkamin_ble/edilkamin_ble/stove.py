@@ -32,6 +32,9 @@ from .const import (
     REG_SET_STANDBY_STATUS,
     REG_SET_WRITE_NEW_POWER,
     REG_SET_WRITE_NEW_TEMP,
+    SCAN_ADDRESSES,
+    SCAN_BATCH,
+    SCAN_SKIP,
     IGNITION_SUB_PHASES,
     OPERATIONAL_PHASES,
 )
@@ -112,6 +115,10 @@ class StoveState:
     # Raw values of registers kept for diagnosis, by name.
     probes: dict[str, list[int]] = field(default_factory=dict)
 
+    # Register scan results by address ("0x02E9"): [hi, lo], "refused" or
+    # "timeout". Empty unless the register_scan option is on.
+    scan: dict[str, object] = field(default_factory=dict)
+
     # Raw status bytes for debugging
     status_bytes: tuple[int, int] = field(default_factory=lambda: (0, 0))
 
@@ -133,6 +140,10 @@ class EdilkaminStove:
         # exchanges; this additionally stops a command from landing in the
         # middle of a status poll.
         self._op_lock = asyncio.Lock()
+        # Read-only register sweep (option register_scan).
+        self.register_scan = False
+        self._scan_list = [a for a in SCAN_ADDRESSES if a not in SCAN_SKIP]
+        self._scan_pos = 0
 
     @property
     def state(self) -> StoveState:
@@ -199,6 +210,35 @@ class EdilkaminStove:
             _LOGGER.info("Register probe %s: %s -> %s", name, previous, list(value))
         self._state.probes[name] = list(value)
         return value
+
+    async def _scan_batch(self) -> None:
+        """Read the next SCAN_BATCH registers of the sweep (read only).
+
+        A refused register is recorded and skipped. A timeout ends the batch,
+        and the register is skipped from then on: the stove may not answer
+        it at all. Link errors still propagate.
+        """
+        for _ in range(SCAN_BATCH):
+            if not self._scan_list:
+                return
+            self._scan_pos %= len(self._scan_list)
+            address = self._scan_list[self._scan_pos]
+            key = f"0x{address:04X}"
+            register = bytes([1, 3, address >> 8, address & 0xFF, 0, 1])
+            try:
+                value: object = list(await self._send_read(register))
+            except ProtocolError:
+                value = "refused"
+            except BLECommandError:
+                _LOGGER.info("Register scan %s: no answer, skipped from now on", key)
+                self._state.scan[key] = "timeout"
+                self._scan_list.pop(self._scan_pos)
+                return
+            previous = self._state.scan.get(key)
+            if previous is not None and previous != value:
+                _LOGGER.info("Register scan %s: %s -> %s", key, previous, value)
+            self._state.scan[key] = value
+            self._scan_pos += 1
 
     async def _send_read(self, register: bytes) -> tuple[int, int]:
         """Send a read command and return status bytes.
@@ -335,6 +375,8 @@ class EdilkaminStove:
             command = await self._probe("power_command_0x031C", REG_READ_FIREPLACE_COMMANDS)
             self._state.power_command = None if command is None else command[1] == 1
 
+            if self.register_scan:
+                await self._scan_batch()
 
             _LOGGER.debug("Status poll complete: %s", self._state)
 

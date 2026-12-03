@@ -63,6 +63,8 @@ class Config:
     poll_interval: int = 30  # seconds
     # Release the BLE link after each poll (the stove accepts one connection)
     idle_disconnect: bool = False
+    # Read-only register sweep, for reverse engineering (fork)
+    register_scan: bool = False
 
     # Logging
     log_level: str = "info"
@@ -101,6 +103,7 @@ class Config:
             device_id=data.get("device_id"),
             poll_interval=data.get("poll_interval", 30),
             idle_disconnect=bool(data.get("idle_disconnect", False)),
+            register_scan=bool(data.get("register_scan", False)),
             log_level=data.get("log_level", "info"),
         )
 

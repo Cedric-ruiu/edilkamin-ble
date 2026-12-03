@@ -88,6 +88,20 @@ REG_READ_STANDBY_STATUS = bytes([1, 3, 5, 44, 0, 1])
 # the stove shuts itself down.
 REG_READ_WARNING_FLAGS_1 = bytes([1, 3, 2, 244, 0, 1])
 PELLET_RESERVE_FLAG = 0x04
+# Register scan (fork, option register_scan): read-only sweep looking for
+# where the remote control's room temperature lands. Addresses, one word each.
+SCAN_ADDRESSES = (
+    list(range(0x0076, 0x007E))  # local interface name (8 words)
+    + list(range(0x0206, 0x020E))  # radio module name (8 words)
+    + list(range(0x0226, 0x022E))  # radio module version (8 words)
+    + list(range(0x02E0, 0x0300))  # machine status, room temperatures
+    + list(range(0x0300, 0x0334))  # exchange area, commands at 0x031C
+    + list(range(0x0520, 0x0551))  # settings around the target temperature
+)
+# Already read by the status poll.
+SCAN_SKIP = {0x02E4, 0x02E6, 0x02E9, 0x02EC, 0x02F4, 0x031C, 0x0522, 0x0523,
+             0x0525, 0x0529, 0x052B, 0x052C}
+SCAN_BATCH = 16  # registers per poll: a full sweep every ~9 polls
 REG_READ_STANDBY_START_TIME = bytes([1, 3, 2, 252, 0, 1])
 REG_READ_STANDBY_TIMER = bytes([1, 3, 5, 45, 0, 1])
 

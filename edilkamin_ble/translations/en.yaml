@@ -16,6 +16,12 @@ configuration:
       Release the stove's single Bluetooth connection after each status read,
       so the remote control and the Edilkamin app can use it in between.
       Commands reconnect on demand. Use with a poll interval of 120 s.
+  register_scan:
+    name: Register scan
+    description: >-
+      Read-only sweep of nearby stove registers, a few per poll, shown as
+      attributes of Bluetooth Status and logged when they change. For
+      reverse engineering only; leave off otherwise.
   mqtt_host:
     name: MQTT broker host
     description: >-

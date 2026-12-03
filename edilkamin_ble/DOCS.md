@@ -100,6 +100,8 @@ The add-on asks for more access than most add-ons. Each item has one purpose:
 |--------|-------------|---------|
 | `ble_mac_address` | Bluetooth MAC address of your stove (required) | - |
 | `poll_interval` | Seconds between status polls | 30 |
+| `idle_disconnect` | Release the Bluetooth link after each poll, so the remote control can connect (fork) | false |
+| `register_scan` | Read-only sweep of nearby registers, shown as attributes of Bluetooth Status (fork, reverse engineering) | false |
 | `mqtt_host` | MQTT broker hostname | core-mosquitto |
 | `mqtt_port` | MQTT broker port | 1883 |
 | `mqtt_username` | MQTT username. **Leave empty with the Mosquitto add-on** | - |

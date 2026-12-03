@@ -94,6 +94,7 @@ class EdilkaminAddon:
         # Initialize BLE client
         self._ble_client = EdilkaminBLEClient(self._config.ble_mac_address)
         self._stove = EdilkaminStove(self._ble_client)
+        self._stove.register_scan = self._config.register_scan
 
         # Initialize MQTT
         device_info = DeviceInfo(

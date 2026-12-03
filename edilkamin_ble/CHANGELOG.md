@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.2.5 (fork Cedric-ruiu)
+
+### Added
+
+- `register_scan` option (off by default): read-only sweep of the radio
+  module identity, the machine status and exchange areas (0x02E0-0x0333) and
+  the settings around the target temperature, 16 per poll. Values are attributes of Bluetooth
+  Status and every change is logged. Used to find where the remote control's
+  room temperature lands.
+
 ## 1.3.2.4 (fork Cedric-ruiu)
 
 ### Fixed
