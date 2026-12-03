@@ -110,7 +110,11 @@ class EdilkaminAddon:
             password=self._config.mqtt_password,
             client_id=f"edilkamin-ble-{self._config.device_id}",
         )
-        self._mqtt.setup_discovery(device_info, self._config.mqtt_discovery_prefix)
+        self._mqtt.setup_discovery(
+            device_info,
+            self._config.mqtt_discovery_prefix,
+            external_temperature=self._config.external_room_temperature,
+        )
 
         # Register the command handler before subscribing, so commands that
         # arrive the instant we connect are not dropped on the floor.

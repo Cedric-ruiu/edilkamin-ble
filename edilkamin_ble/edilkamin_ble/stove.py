@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import time
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Optional
@@ -32,6 +33,8 @@ from .const import (
     REG_SET_STANDBY_STATUS,
     REG_SET_WRITE_NEW_POWER,
     REG_SET_WRITE_NEW_TEMP,
+    REG_SET_REMOTE_TEMPERATURE,
+    EXTERNAL_TEMP_MAX_AGE,
     SCAN_ADDRESSES,
     SCAN_BATCH,
     SCAN_SKIP,
@@ -119,6 +122,10 @@ class StoveState:
     # "timeout". Empty unless the register_scan option is on.
     scan: dict[str, object] = field(default_factory=dict)
 
+    # External room temperature being written (option
+    # external_room_temperature); None when HA sent none recently.
+    external_temperature: Optional[float] = None
+
     # Raw status bytes for debugging
     status_bytes: tuple[int, int] = field(default_factory=lambda: (0, 0))
 
@@ -144,6 +151,10 @@ class EdilkaminStove:
         self.register_scan = False
         self._scan_list = [a for a in SCAN_ADDRESSES if a not in SCAN_SKIP]
         self._scan_pos = 0
+        # External room temperature from HA (option external_room_temperature)
+        self._external_temp: Optional[float] = None
+        self._external_temp_at = 0.0
+        self._external_temp_written = False
 
     @property
     def state(self) -> StoveState:
@@ -210,6 +221,46 @@ class EdilkaminStove:
             _LOGGER.info("Register probe %s: %s -> %s", name, previous, list(value))
         self._state.probes[name] = list(value)
         return value
+
+    def set_external_temperature(self, temp: float) -> None:
+        """Store a room temperature from HA, written on the next polls."""
+        self._external_temp = temp
+        self._external_temp_at = time.monotonic()
+
+    @property
+    def external_temperature(self) -> Optional[float]:
+        """The external room temperature, or None once it is stale."""
+        if self._external_temp is None:
+            return None
+        if time.monotonic() - self._external_temp_at > EXTERNAL_TEMP_MAX_AGE:
+            return None
+        return self._external_temp
+
+    async def _write_external_temperature(self) -> None:
+        """Write the external room temperature where the remote writes its own.
+
+        Stops (and lets the stove fall back to its probe) when HA has sent
+        nothing for EXTERNAL_TEMP_MAX_AGE. A failed write is logged and the
+        poll goes on.
+        """
+        temp = self.external_temperature
+        self._state.external_temperature = temp
+        if temp is None:
+            if self._external_temp_written:
+                _LOGGER.warning("External room temperature stale: writes stopped")
+                self._external_temp_written = False
+            return
+        raw = round(temp * 10)
+        try:
+            await self._send_write(REG_SET_REMOTE_TEMPERATURE, (raw >> 8) & 0xFF, raw & 0xFF)
+        except BLECommandError as e:
+            _LOGGER.warning("External room temperature write failed: %s", e)
+            return
+        if not self._external_temp_written:
+            _LOGGER.info("External room temperature written: %.1f °C", temp)
+            self._external_temp_written = True
+        else:
+            _LOGGER.debug("External room temperature written: %.1f °C", temp)
 
     async def _scan_batch(self) -> None:
         """Read the next SCAN_BATCH registers of the sweep (read only).
@@ -289,6 +340,8 @@ class EdilkaminStove:
         _LOGGER.debug("Polling stove status")
 
         try:
+            await self._write_external_temperature()
+
             # Read main status
             status = await self._send_read(REG_READ_FIREPLACE_MAIN_STATUS)
             self._state.status_bytes = status

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.2.7 (fork Cedric-ruiu)
+
+### Added
+
+- `external_room_temperature` option (off by default, experimental): an
+  "External Room Temperature" number. Its value (5-35 °C) is written on each
+  poll to register 0x0269, where the remote control writes its reading.
+  Writes stop 10 minutes after the last value from Home Assistant; the stove
+  then falls back to the remote or its own probe (about 20 minutes later).
+
 ## 1.3.2.6 (fork Cedric-ruiu)
 
 ### Changed

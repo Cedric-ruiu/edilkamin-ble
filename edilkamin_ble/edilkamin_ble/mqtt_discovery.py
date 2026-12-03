@@ -7,7 +7,14 @@ from dataclasses import dataclass
 from typing import Any
 
 from . import __version__
-from .const import BT_STATUSES, MQTT_BASE_TOPIC, MQTT_DISCOVERY_PREFIX, PHASE_LABELS
+from .const import (
+    BT_STATUSES,
+    EXTERNAL_TEMP_MAX,
+    EXTERNAL_TEMP_MIN,
+    MQTT_BASE_TOPIC,
+    MQTT_DISCOVERY_PREFIX,
+    PHASE_LABELS,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -31,6 +38,7 @@ class MQTTDiscovery:
         device_info: DeviceInfo,
         base_topic: str = MQTT_BASE_TOPIC,
         discovery_prefix: str = MQTT_DISCOVERY_PREFIX,
+        external_temperature: bool = False,
     ):
         """Initialize MQTT Discovery.
 
@@ -43,6 +51,7 @@ class MQTTDiscovery:
         self._base_topic = base_topic
         self._discovery_prefix = discovery_prefix
         self._device_topic = f"{base_topic}/{device_info.identifier}"
+        self._external_temperature = external_temperature
 
     def _device_payload(self) -> dict[str, Any]:
         """Generate device info payload."""
@@ -182,8 +191,32 @@ class MQTTDiscovery:
         # Add-on entities (stay available while the stove is unreachable)
         configs.append(self._bluetooth_status_config())
         configs.append(self._pair_button_config())
+        if self._external_temperature:
+            configs.append(self._external_temperature_config())
 
         return configs
+
+    def _external_temperature_config(self) -> tuple[str, dict[str, Any]]:
+        """Number entity: room temperature HA sends in place of the remote's."""
+        unique_id = f"{self._device.identifier}_external_temperature"
+        topic = f"{self._discovery_prefix}/number/{unique_id}/config"
+        payload = {
+            "name": "External Room Temperature",
+            "unique_id": unique_id,
+            "device": self._device_payload(),
+            **self._bridge_availability_payload(),
+            "command_topic": f"{self._device_topic}/external_temperature/set",
+            "state_topic": f"{self._device_topic}/external_temperature",
+            "min": EXTERNAL_TEMP_MIN,
+            "max": EXTERNAL_TEMP_MAX,
+            "step": 0.1,
+            "mode": "box",
+            "unit_of_measurement": "°C",
+            "device_class": "temperature",
+            "icon": "mdi:home-thermometer",
+            "entity_category": "config",
+        }
+        return (topic, payload)
 
     def _bluetooth_status_config(self) -> tuple[str, dict[str, Any]]:
         """Generate the Bluetooth link / pairing status sensor config."""
@@ -396,6 +429,7 @@ class MQTTDiscovery:
             "power_command": f"{self._device_topic}/power_command",
             "power_command_attributes": f"{self._device_topic}/power_command/attributes",
             "register_scan_attributes": f"{self._device_topic}/register_scan/attributes",
+            "external_temperature": f"{self._device_topic}/external_temperature",
             "power": f"{self._device_topic}/power",
             "relax": f"{self._device_topic}/relax",
             "chrono": f"{self._device_topic}/chrono",
@@ -420,4 +454,5 @@ class MQTTDiscovery:
             "standby": f"{self._device_topic}/standby/set",
             "automatic": f"{self._device_topic}/automatic/set",
             "pair": f"{self._device_topic}/pair/set",
+            "external_temperature": f"{self._device_topic}/external_temperature/set",
         }

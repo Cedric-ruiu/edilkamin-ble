@@ -105,6 +105,14 @@ SCAN_ADDRESSES = (
 )
 # Already read by the status poll.
 SCAN_SKIP = {0x02F4}
+# External room temperature (fork, option external_room_temperature): written
+# where the remote control writes its reading (simpleInterface,
+# temperaturaLetta_degC_x10, RAM). The stove falls back to its own probe
+# about 20 minutes after the last reading.
+REG_SET_REMOTE_TEMPERATURE = bytes([1, 6, 2, 0x69])
+EXTERNAL_TEMP_MIN = 5.0
+EXTERNAL_TEMP_MAX = 35.0
+EXTERNAL_TEMP_MAX_AGE = 600  # seconds without a value from HA: stop writing
 SCAN_BATCH = 16  # registers per poll: a full sweep every 4 polls
 REG_READ_STANDBY_START_TIME = bytes([1, 3, 2, 252, 0, 1])
 REG_READ_STANDBY_TIMER = bytes([1, 3, 5, 45, 0, 1])

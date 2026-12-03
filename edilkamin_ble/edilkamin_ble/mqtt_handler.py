@@ -14,6 +14,8 @@ from .const import (
     MQTT_CONNECT_TIMEOUT,
     MQTT_DISCOVERY_PREFIX,
     PHASE_LABELS,
+    EXTERNAL_TEMP_MAX,
+    EXTERNAL_TEMP_MIN,
 )
 from .mqtt_discovery import DeviceInfo, MQTTDiscovery
 from .stove import EdilkaminStove, StovePhase, StoveState
@@ -297,6 +299,7 @@ class MQTTHandler:
         self,
         device_info: DeviceInfo,
         discovery_prefix: str = MQTT_DISCOVERY_PREFIX,
+        external_temperature: bool = False,
     ) -> None:
         """Setup MQTT discovery for a device.
 
@@ -305,9 +308,15 @@ class MQTTHandler:
             discovery_prefix: Home Assistant discovery prefix.
         """
         self._device_info = device_info
-        self._discovery = MQTTDiscovery(device_info, discovery_prefix=discovery_prefix)
+        self._discovery = MQTTDiscovery(
+            device_info,
+            discovery_prefix=discovery_prefix,
+            external_temperature=external_temperature,
+        )
         self._topics = self._discovery.get_state_topics()
         self._command_topics = self._discovery.get_command_topics()
+        if not external_temperature:
+            self._command_topics.pop("external_temperature", None)
 
     def _publish_discovery_sync(self) -> None:
         """Publish all discovery configurations (callable from any thread)."""
@@ -412,6 +421,9 @@ class MQTTHandler:
             self._publish("power_command", "ON" if state.power_command else "OFF")
         self._publish("power_command_attributes", json.dumps(state.probes))
         self._publish("register_scan_attributes", json.dumps(state.scan))
+        if "external_temperature" in self._command_topics:
+            temp = state.external_temperature
+            self._publish("external_temperature", "None" if temp is None else f"{temp:.1f}")
 
         # Switches
         self._publish("power", "ON" if state.power_on else "OFF")
@@ -512,6 +524,8 @@ class CommandHandler:
                 await self._handle_switch(payload, self._stove.set_standby_mode)
             elif command == "automatic":
                 await self._handle_switch(payload, self._stove.set_automatic_mode)
+            elif command == "external_temperature":
+                self._handle_external_temperature(payload)
             else:
                 _LOGGER.warning("Unknown command: %s", command)
                 return
@@ -578,6 +592,20 @@ class CommandHandler:
             _LOGGER.warning("Ignoring invalid temperature %r", payload)
             return
         await self._stove.set_temperature(temp)
+
+    def _handle_external_temperature(self, payload: str) -> None:
+        """Room temperature from HA, written in place of the remote's."""
+        try:
+            temp = float(payload)
+        except ValueError:
+            temp = math.nan
+        if not (math.isfinite(temp) and EXTERNAL_TEMP_MIN <= temp <= EXTERNAL_TEMP_MAX):
+            _LOGGER.warning(
+                "Ignoring external temperature %r (expected %.0f-%.0f °C)",
+                payload, EXTERNAL_TEMP_MIN, EXTERNAL_TEMP_MAX,
+            )
+            return
+        self._stove.set_external_temperature(round(temp, 1))
 
     async def _handle_switch(
         self,

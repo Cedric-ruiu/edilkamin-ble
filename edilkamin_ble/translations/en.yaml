@@ -22,6 +22,14 @@ configuration:
       Read-only sweep of nearby stove registers, a few per poll, shown as
       attributes of Bluetooth Status and logged when they change. For
       reverse engineering only; leave off otherwise.
+  external_room_temperature:
+    name: External room temperature
+    description: >-
+      Adds an "External Room Temperature" number. A value set there (e.g. by
+      an automation from another thermometer) is written to the stove on each
+      poll, where the remote control writes its reading. Writes stop when no
+      value arrived for 10 minutes; the stove then falls back to the remote or
+      its own probe. Experimental.
   mqtt_host:
     name: MQTT broker host
     description: >-

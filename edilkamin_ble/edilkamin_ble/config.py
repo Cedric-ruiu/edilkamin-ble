@@ -65,6 +65,8 @@ class Config:
     idle_disconnect: bool = False
     # Read-only register sweep, for reverse engineering (fork)
     register_scan: bool = False
+    # Room temperature from HA written in place of the remote's (fork)
+    external_room_temperature: bool = False
 
     # Logging
     log_level: str = "info"
@@ -104,6 +106,7 @@ class Config:
             poll_interval=data.get("poll_interval", 30),
             idle_disconnect=bool(data.get("idle_disconnect", False)),
             register_scan=bool(data.get("register_scan", False)),
+            external_room_temperature=bool(data.get("external_room_temperature", False)),
             log_level=data.get("log_level", "info"),
         )
 
