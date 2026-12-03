@@ -88,20 +88,24 @@ REG_READ_STANDBY_STATUS = bytes([1, 3, 5, 44, 0, 1])
 # the stove shuts itself down.
 REG_READ_WARNING_FLAGS_1 = bytes([1, 3, 2, 244, 0, 1])
 PELLET_RESERVE_FLAG = 0x04
-# Register scan (fork, option register_scan): read-only sweep looking for
-# where the remote control's room temperature lands. Addresses, one word each.
+# Register scan (fork, option register_scan): read-only sweep of the
+# registers that carry room temperatures, from the shared memory map of the
+# official Edilkamin Service app (register = byte offset / 2).
 SCAN_ADDRESSES = (
-    list(range(0x0076, 0x007E))  # local interface name (8 words)
-    + list(range(0x0206, 0x020E))  # radio module name (8 words)
-    + list(range(0x0226, 0x022E))  # radio module version (8 words)
-    + list(range(0x02E0, 0x0300))  # machine status, room temperatures
-    + list(range(0x0300, 0x0334))  # exchange area, commands at 0x031C
-    + list(range(0x0520, 0x0551))  # settings around the target temperature
+    list(range(0x0262, 0x026B))  # simpleInterface: battery, temperatures, keys
+    + list(range(0x02B2, 0x02B5))  # stove NTC room probes 1-3
+    + list(range(0x02CF, 0x02D8))  # wireless probes 1-3 (status copy)
+    + [0x02EA, 0x02EB]  # room temperatures 2-3 (1 is 0x02E9)
+    + list(range(0x02F2, 0x02F8))  # machine flags, devices present (0x02F7)
+    + list(range(0x0534, 0x0538))  # adjNTC 1-3, adjNTCRadio
+    + [0x0549]  # inputAmbiente1 (low byte) and 2
+    + list(range(0x06EA, 0x06F1))  # wireless probe 1
+    + list(range(0x0754, 0x075A))  # radioInterface: clock and room text
+    + list(range(0x079C, 0x07A8))  # radioInterface data and remote writes
 )
 # Already read by the status poll.
-SCAN_SKIP = {0x02E4, 0x02E6, 0x02E9, 0x02EC, 0x02F4, 0x031C, 0x0522, 0x0523,
-             0x0525, 0x0529, 0x052B, 0x052C}
-SCAN_BATCH = 16  # registers per poll: a full sweep every ~9 polls
+SCAN_SKIP = {0x02F4}
+SCAN_BATCH = 16  # registers per poll: a full sweep every 4 polls
 REG_READ_STANDBY_START_TIME = bytes([1, 3, 2, 252, 0, 1])
 REG_READ_STANDBY_TIMER = bytes([1, 3, 5, 45, 0, 1])
 

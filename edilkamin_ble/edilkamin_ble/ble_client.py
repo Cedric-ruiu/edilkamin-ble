@@ -563,8 +563,10 @@ class EdilkaminBLEClient:
                     except Exception as e:
                         _LOGGER.debug("stop_notify failed during disconnect: %s", e)
                     await client.disconnect()
-            except BleakError as e:
-                _LOGGER.warning("Error during disconnect: %s", e)
+            except (BleakError, EOFError) as e:
+                # EOFError: the D-Bus reply was cut off, seen when the stove
+                # dropped the link at the same moment. The link is gone.
+                _LOGGER.warning("Error during disconnect: %r", e)
             finally:
                 self._drain_response_queue()
                 _LOGGER.info("Disconnected from stove")

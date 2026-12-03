@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.3.2.6 (fork Cedric-ruiu)
+
+### Changed
+
+- Register scan narrowed to the registers that carry room temperatures,
+  located with the shared memory map of the official Edilkamin Service app:
+  stove NTC probes, wireless probes, remote control (radio interface),
+  devices present, temperature offsets, room input setting. A full sweep
+  now takes 4 polls.
+
+### Fixed
+
+- A D-Bus EOFError while disconnecting (the stove dropped the link at the
+  same moment) no longer escapes the main loop.
+
 ## 1.3.2.5 (fork Cedric-ruiu)
 
 ### Added
