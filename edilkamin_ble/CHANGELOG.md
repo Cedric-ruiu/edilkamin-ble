@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.2.8 (fork Cedric-ruiu)
+
+### Added
+
+- Sensors from the stove's own counters, read at start and every 15 polls:
+  **Hours to Service** (countdown to the yearly service, 0x02ED),
+  **Operating Hours** (total, with hours per power level P1-P5 as
+  attributes, 0x0335-0x0339) and **Ignitions** (0x0334).
+- **Stove Probe Temperature** (diagnostic): the stove's own room probe
+  (0x02B2), read on every poll. Room Temperature shows the probe actually in
+  use (remote control, external temperature or this one).
+- TECHNICAL.md: room temperature sources and the shared memory map.
+
 ## 1.3.2.7 (fork Cedric-ruiu)
 
 ### Added

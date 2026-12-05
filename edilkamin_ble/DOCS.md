@@ -161,6 +161,8 @@ so auto-generated dashboards stay short.
   "Door open").
 - **Power**: on/off switch, the same as the thermostat's mode, for dashboards
   and voice assistants
+- **Hours to Service** (fork): hours left before the yearly service, as
+  counted by the stove
 
 ### Configuration
 - **Relax Mode**, **Chrono Mode**, **Standby Mode**, **Automatic Mode** (the
@@ -171,6 +173,8 @@ so auto-generated dashboards stay short.
 - **Bluetooth Status**: see below
 - **Running**, **Power Level**, **Fan Speed**: the same information as the
   thermostat, kept for automations
+- **Stove Probe Temperature**, **Operating Hours** (hours per power level in
+  its attributes), **Ignitions** (fork)
 
 ## Pairing the Stove
 

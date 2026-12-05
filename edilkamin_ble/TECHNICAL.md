@@ -289,6 +289,37 @@ is known).
 > Relax Mode is left as-is deliberately: its read register genuinely reports
 > `(enabled, enabled)`, so the symmetric write is plausible there.
 
+### Shared Memory Map (fork)
+
+The registers are a byte-for-byte view of one C structure in the stove's
+controller: register = byte offset / 2, little-endian inside the structure,
+so a one-byte field at an even offset is the *low* byte of its register.
+The official **Edilkamin Service** Android app (`com.edilkamin.linx`) ships
+`libTMS_APP_arm64-v8a.so` with DWARF debug information, which names every
+field of `shared_data_t`. The fields below were confirmed on an Evia 2.
+
+| Register | Field | Notes |
+|---|---|---|
+| 0x0262-0x026A | `simpleInterface` | Remote control (LX0620): 0x0267 battery (V x10), **0x0269 room temperature it measured** (x10 °C), 0x026A keys |
+| 0x02B2-0x02B4 | `temperatureNTCamb[3]` | Stove's own room probes (x10 °C) |
+| 0x02E9-0x02EB | `temperaturaAmbiente[3]` | Room temperature in use, per zone |
+| 0x02ED | `oreAlService_h` | Hours left before the yearly service |
+| 0x02F7 | `presenzaDispositivi` | Bit 0: remote control present, bit 6: emergency panel |
+| 0x0334 | `contatoriTot.numAccensioni` | Ignitions |
+| 0x0335-0x0339 | `contatoriTot.tempoLavoro_h[5]` | Operating hours per power level |
+| 0x0537 | `adjNTCRadio_degC_x10` | Offset applied to the remote's reading (EEPROM) |
+| 0x0549 (low) | `inputAmbiente1` | 0 none, 1 probe, 2 contact thermostat |
+
+**Room temperature source.** With `inputAmbiente1` = probe, the stove uses
+the temperature in 0x0269 as long as it keeps arriving, and falls back to
+its own probe (0x02B2) about 20-35 minutes after the last one, without an
+alarm. The remote control writes 0x0269 every 15 minutes
+(`intervalloTxTemperaturaRadio_min`, 0x079C). A plain write to 0x0269 from
+any BLE client is accepted the same way, even with the remote absent (its
+presence bit stays 0): this is what `external_room_temperature` does, on
+every poll. 0x0269 is RAM, so frequent writes wear nothing. With the remote
+control still powered, it would overwrite the value every 15 minutes.
+
 ## BLE Connection Lifecycle
 
 ### Pairing

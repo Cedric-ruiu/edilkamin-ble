@@ -113,6 +113,13 @@ REG_SET_REMOTE_TEMPERATURE = bytes([1, 6, 2, 0x69])
 EXTERNAL_TEMP_MIN = 5.0
 EXTERNAL_TEMP_MAX = 35.0
 EXTERNAL_TEMP_MAX_AGE = 600  # seconds without a value from HA: stop writing
+# Counters and service countdown (fork), from the Service app's memory map.
+# Read once at start, then every COUNTERS_EVERY polls: they change slowly.
+REG_ADDR_STOVE_PROBE = 0x02B2  # stove NTC room probe 1, int16, x10 °C
+REG_ADDR_HOURS_TO_SERVICE = 0x02ED  # oreAlService_h
+REG_ADDR_IGNITIONS = 0x0334  # contatoriTot.numAccensioni
+REG_ADDR_HOURS_BY_POWER = 0x0335  # contatoriTot.tempoLavoro_h[5], P1..P5
+COUNTERS_EVERY = 15  # polls (about 30 min at 120 s)
 SCAN_BATCH = 16  # registers per poll: a full sweep every 4 polls
 REG_READ_STANDBY_START_TIME = bytes([1, 3, 2, 252, 0, 1])
 REG_READ_STANDBY_TIMER = bytes([1, 3, 5, 45, 0, 1])

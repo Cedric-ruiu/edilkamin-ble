@@ -116,6 +116,28 @@ class MQTTDiscovery:
             state_class="measurement", suggested_display_precision=1,
         ))
         configs.append(self._sensor_config(
+            "probe_temperature", "Stove Probe Temperature",
+            device_class="temperature", unit="°C",
+            state_class="measurement", suggested_display_precision=1,
+            entity_category="diagnostic",
+        ))
+        configs.append(self._sensor_config(
+            "hours_to_service", "Hours to Service",
+            device_class="duration", unit="h", icon="mdi:wrench-clock",
+            state_class="measurement",
+        ))
+        configs.append(self._sensor_config(
+            "operating_hours", "Operating Hours",
+            device_class="duration", unit="h", icon="mdi:timer-outline",
+            state_class="total_increasing", entity_category="diagnostic",
+            json_attributes_topic=f"{self._device_topic}/operating_hours/attributes",
+        ))
+        configs.append(self._sensor_config(
+            "ignitions", "Ignitions",
+            icon="mdi:fire-circle", state_class="total_increasing",
+            entity_category="diagnostic",
+        ))
+        configs.append(self._sensor_config(
             "exhaust_temperature", "Exhaust Temperature",
             device_class="temperature", unit="°C", icon="mdi:fire",
             state_class="measurement", suggested_display_precision=0,
@@ -417,6 +439,11 @@ class MQTTDiscovery:
             "target_temperature": f"{self._device_topic}/target_temperature",
             "action": f"{self._device_topic}/action",
             "exhaust_temperature": f"{self._device_topic}/exhaust_temperature",
+            "probe_temperature": f"{self._device_topic}/probe_temperature",
+            "hours_to_service": f"{self._device_topic}/hours_to_service",
+            "operating_hours": f"{self._device_topic}/operating_hours",
+            "operating_hours_attributes": f"{self._device_topic}/operating_hours/attributes",
+            "ignitions": f"{self._device_topic}/ignitions",
             "phase": f"{self._device_topic}/phase",
             "phase_attributes": f"{self._device_topic}/phase/attributes",
             "alarm_attributes": f"{self._device_topic}/alarm/attributes",

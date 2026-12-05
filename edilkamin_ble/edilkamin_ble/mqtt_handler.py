@@ -386,6 +386,19 @@ class MQTTHandler:
         self._publish("current_temperature", f"{state.current_temperature:.1f}")
         self._publish("target_temperature", f"{state.target_temperature:.1f}")
         self._publish("exhaust_temperature", f"{state.exhaust_temperature:.1f}")
+        if state.probe_temperature is not None:
+            self._publish("probe_temperature", f"{state.probe_temperature:.1f}")
+
+        # Counters kept by the stove
+        if state.hours_to_service is not None:
+            self._publish("hours_to_service", str(state.hours_to_service))
+        if state.ignitions is not None:
+            self._publish("ignitions", str(state.ignitions))
+        if state.hours_by_power is not None:
+            self._publish("operating_hours", str(sum(state.hours_by_power)))
+            self._publish("operating_hours_attributes", json.dumps({
+                f"p{i + 1}_hours": h for i, h in enumerate(state.hours_by_power)
+            }))
 
         # Action (what the climate is currently doing)
         action = self._get_action(state)

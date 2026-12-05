@@ -36,6 +36,11 @@ from .const import (
     REG_SET_REMOTE_TEMPERATURE,
     EXTERNAL_TEMP_MAX_AGE,
     SCAN_ADDRESSES,
+    COUNTERS_EVERY,
+    REG_ADDR_HOURS_BY_POWER,
+    REG_ADDR_HOURS_TO_SERVICE,
+    REG_ADDR_IGNITIONS,
+    REG_ADDR_STOVE_PROBE,
     SCAN_BATCH,
     SCAN_SKIP,
     IGNITION_SUB_PHASES,
@@ -122,6 +127,13 @@ class StoveState:
     # "timeout". Empty unless the register_scan option is on.
     scan: dict[str, object] = field(default_factory=dict)
 
+    # Stove's own room probe (NTC 1), shown whatever the room input is.
+    probe_temperature: Optional[float] = None
+    # Counters kept by the stove (None until read).
+    hours_to_service: Optional[int] = None
+    ignitions: Optional[int] = None
+    hours_by_power: Optional[list[int]] = None
+
     # External room temperature being written (option
     # external_room_temperature); None when HA sent none recently.
     external_temperature: Optional[float] = None
@@ -155,6 +167,7 @@ class EdilkaminStove:
         self._external_temp: Optional[float] = None
         self._external_temp_at = 0.0
         self._external_temp_written = False
+        self._polls_since_counters = COUNTERS_EVERY  # read on the first poll
 
     @property
     def state(self) -> StoveState:
@@ -261,6 +274,23 @@ class EdilkaminStove:
             self._external_temp_written = True
         else:
             _LOGGER.debug("External room temperature written: %.1f °C", temp)
+
+    async def _read_word(self, address: int) -> Optional[int]:
+        """Read one 16-bit register; None if the stove refuses it."""
+        register = bytes([1, 3, address >> 8, address & 0xFF, 0, 1])
+        try:
+            hi, lo = await self._send_read(register)
+        except ProtocolError as e:
+            _LOGGER.debug("Register 0x%04X unreadable: %s", address, e)
+            return None
+        return (hi << 8) | lo
+
+    async def _read_counters(self) -> None:
+        """Read the service countdown, ignition count and hours per power."""
+        self._state.hours_to_service = await self._read_word(REG_ADDR_HOURS_TO_SERVICE)
+        self._state.ignitions = await self._read_word(REG_ADDR_IGNITIONS)
+        hours = [await self._read_word(REG_ADDR_HOURS_BY_POWER + i) for i in range(5)]
+        self._state.hours_by_power = None if None in hours else hours
 
     async def _scan_batch(self) -> None:
         """Read the next SCAN_BATCH registers of the sweep (read only).
@@ -427,6 +457,15 @@ class EdilkaminStove:
             # On/off order, readable back from the register set_power writes.
             command = await self._probe("power_command_0x031C", REG_READ_FIREPLACE_COMMANDS)
             self._state.power_command = None if command is None else command[1] == 1
+
+            probe = await self._read_word(REG_ADDR_STOVE_PROBE)
+            if probe is not None:
+                self._state.probe_temperature = (probe - 0x10000 if probe & 0x8000 else probe) / 10.0
+
+            self._polls_since_counters += 1
+            if self._polls_since_counters >= COUNTERS_EVERY:
+                await self._read_counters()
+                self._polls_since_counters = 0
 
             if self.register_scan:
                 await self._scan_batch()
